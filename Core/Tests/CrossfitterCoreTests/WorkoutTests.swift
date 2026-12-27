@@ -70,6 +70,14 @@ struct WorkoutTests {
         #expect(TestPrompt.pending(in: workouts, book: logged, dismissed: []).isEmpty)
     }
 
+    @Test func everyOpenWorkoutIsDescribedAndScoredToMatch() {
+        for benchmark in Benchmark.all where benchmark.category == .open {
+            #expect(!benchmark.details.isEmpty, "\(benchmark.name)")
+            #expect(benchmark.details.contains("or time") == (benchmark.kind == .time), "\(benchmark.name)")
+        }
+        #expect(Benchmark.find("25.2")!.details.hasSuffix("Repeat of 22.3"))
+    }
+
     @Test func promptsFollowBookings() {
         let day = Day(iso: "2026-12-27")!
         let workouts = [DayWorkout(day: day, tracks: [.init(category: "WOD", section: "", text: "Find 5RM back squat")])]

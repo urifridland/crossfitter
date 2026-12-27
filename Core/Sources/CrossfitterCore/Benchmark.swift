@@ -89,8 +89,8 @@ public struct Benchmark: Identifiable, Hashable, Sendable {
     ]
 
     private static let timedOpen: Set<String> = [
-        "14.5", "15.5", "16.5", "17.1", "17.5", "18.2", "18.4", "19.2", "19.3", "19.4", "19.5", "20.1", "20.3", "20.4", "20.5",
-        "21.1", "21.2", "21.3", "22.2", "22.3", "23.3", "24.1", "24.3", "25.2", "25.3",
+        "14.5", "15.5", "16.5", "17.1", "17.5", "18.2", "18.3", "18.4", "19.3", "19.4", "19.5", "20.1", "20.3", "20.4", "20.5",
+        "21.1", "21.2", "21.3", "22.2", "22.3", "24.1", "24.3", "25.2", "25.3", "26.1", "26.2", "26.3",
     ]
 
     private static let open: [Benchmark] = {
@@ -98,7 +98,7 @@ public struct Benchmark: Identifiable, Hashable, Sendable {
         return counts.keys.sorted(by: >).flatMap { year in
             (1...counts[year]!).map { number in
                 let name = "\(year).\(number)"
-                return .init(name, .open, timedOpen.contains(name) ? .time : .reps, aliases: ["Open \(name)"])
+                return .init(name, .open, timedOpen.contains(name) ? .time : .reps, OpenWorkouts.details(name), aliases: ["Open \(name)"])
             }
         }
     }()
