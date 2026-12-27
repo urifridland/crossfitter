@@ -54,7 +54,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Test day reminders")
                 } footer: {
-                    Text("Sent on days when the workout tests a rep max or a benchmark and you haven't logged it.")
+                    Text("Sent when you're signed up for a class in Arbox, the workout tests a rep max or a benchmark, and you haven't logged it. If your class ends later than this time, the reminder comes 15 minutes after it.")
                 }
             }
             .navigationTitle("Settings")

@@ -48,8 +48,10 @@ public struct TestPrompt: Identifiable, Hashable, Sendable {
         }
     }
 
-    public static func pending(in workouts: [DayWorkout], book: RecordBook, dismissed: Set<String>, start: Day? = nil) -> [TestPrompt] {
-        workouts.sorted { $0.day < $1.day }.flatMap { workout in
+    /// Nil bookings mean they are unknown, so every test counts.
+    public static func pending(in workouts: [DayWorkout], book: RecordBook, dismissed: Set<String>, start: Day? = nil, bookings: [Booking]? = nil) -> [TestPrompt] {
+        workouts.filter { workout in bookings?.contains { $0.day == workout.day } ?? true }
+            .sorted { $0.day < $1.day }.flatMap { workout in
             var seen = Set<Kind>()
             return workout.tracks.flatMap { WorkoutText.tests(in: $0.text, start: start, on: workout.day) }
                 .filter { seen.insert($0).inserted }

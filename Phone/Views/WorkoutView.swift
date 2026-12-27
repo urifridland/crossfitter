@@ -39,6 +39,9 @@ struct WorkoutView: View {
                         Text("See your gym's workouts with every percentage turned into kilos from your PRs.")
                     }
                 }
+                ForEach(model.bookings(on: day), id: \.self) { booking in
+                    Label("Signed up: \(booking.name), \(booking.timeText)", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                }
                 let tracks = model.tracks(on: day)
                 let parts = tracks.map { WorkoutPart.parts(of: $0, start: model.crossfitStart, on: day) }
                 if model.crossfitStart == nil && !tracks.isEmpty {

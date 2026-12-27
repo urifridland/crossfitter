@@ -37,6 +37,15 @@ struct ArboxClientTests {
         #expect(Stub.last?.value(forHTTPHeaderField: "accesstoken") == "test-access")
     }
 
+    @Test func readsOnlyClassesTheUserBooked() throws {
+        let json = #"{"data":[{"id":1,"date":"2026-12-27","time":"18:00","end_time":"19:00","user_booked":77,"user_in_standby":null,"box_categories":{"name":"CrossFit"}},{"id":2,"date":"2026-12-28","time":"07:00","end_time":"08:00","user_booked":null,"user_in_standby":5}]}"#
+        #expect(try ArboxClient.parseBookings(Data(json.utf8)) == [Booking(day: Day(iso: "2026-12-27")!, name: "CrossFit", start: 1080, end: 1140)])
+        #expect(try ArboxClient.parseBookings(Data(#"{"data":[]}"#.utf8)).isEmpty)
+        #expect(throws: ArboxError.self) { try ArboxClient.parseBookings(Data(#"{"data":[{"id":1}]}"#.utf8)) }
+        let locations = try ArboxClient.parseLocations(Data(#"{"data":[{"id":9,"locations_box":[{"id":14},{"id":15}]}]}"#.utf8))
+        #expect(locations.map(\.gym) == [9, 9] && locations.map(\.id) == [14, 15])
+    }
+
     @Test func unauthorizedMeansExpiredSessionButWrongPasswordAtLogin() async {
         Stub.status = 401
         Stub.body = #"{"statusCode":401,"error":{"message":"Unauthorized","messageToUser":"Forbidden","code":401},"data":null}"#

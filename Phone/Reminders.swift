@@ -15,13 +15,14 @@ enum Reminders {
         }
     }
 
-    /// Replaces all scheduled reminders with one per unlogged test, on the evening of its day.
-    static func schedule(_ prompts: [TestPrompt], minutesAfterMidnight minutes: Int) {
+    /// Replaces all scheduled reminders with one per unlogged test, on its day.
+    static func schedule(_ prompts: [TestPrompt], minutesAfterMidnight: (Day) -> Int) {
+        let timed = prompts.map { ($0, minutesAfterMidnight($0.day)) }
         current?.cancel()
         current = Task {
             let center = UNUserNotificationCenter.current()
             center.removeAllPendingNotificationRequests()
-            for prompt in prompts {
+            for (prompt, minutes) in timed {
                 if Task.isCancelled { return }
                 let time = DateComponents(year: prompt.day.year, month: prompt.day.month, day: prompt.day.day, hour: minutes / 60, minute: minutes % 60)
                 guard let date = Calendar(identifier: .gregorian).date(from: time), date > Date() else { continue }

@@ -21,7 +21,7 @@ The screenshots use made-up data.
 - **Daily workout from Arbox:** the next week and the past 30 days, split into strength, skill, metcon and other sections.
 - **Weights in kilos:** "80% of 5RM" becomes a weight based on your PRs. For sets such as 5 x 3, it shows your 3RM.
 - **Your group:** set when you started CrossFit, and the app highlights the lines written for your experience.
-- **Reminders:** a notification when the workout tested a rep max or benchmark you haven't logged.
+- **Reminders:** a notification when you were signed up for a class whose workout tested a rep max or benchmark, and you haven't logged it.
 - **Apple Watch:** see the workout and your PRs, and log results from your wrist.
 - **Import:** paste an existing PR note to load your history.
 - **Your data in a file:** keep a JSON copy in iCloud Drive or another place in Files, and restore from it.

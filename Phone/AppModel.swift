@@ -19,6 +19,7 @@ final class AppModel {
         var lastRefresh: Date?
         // Optional, because files written by earlier versions do not have these.
         var crossfitStart: Day?
+        var bookings: [Booking]?
         var backupBookmark: Data?
         var backupName: String?
     }
@@ -35,6 +36,7 @@ final class AppModel {
     var form: EntryForm?
 
     static let historyDays = 30
+    private static let promptDays = 7
 
     private let arbox = ArboxClient()
     private let file = URL.applicationSupportDirectory.appending(path: "crossfitter.json")
@@ -124,13 +126,14 @@ final class AppModel {
         Keychain.clear()
         isSignedIn = false
         saved.workouts = []
+        saved.bookings = nil
         saved.lastRefresh = nil
         refreshError = nil
         persist()
     }
 
     func refreshIfStale() async {
-        if missingHistory.isEmpty, let last = saved.lastRefresh, Date().timeIntervalSince(last) < 3600, Day(last) == .today { return }
+        if missingHistory.isEmpty, let last = saved.lastRefresh, Date().timeIntervalSince(last) < 15 * 60, Day(last) == .today { return }
         await refreshWorkouts()
     }
 
@@ -138,6 +141,15 @@ final class AppModel {
     private var missingHistory: [Day] {
         let stored = Set(saved.workouts.map(\.day))
         return (1...Self.historyDays).map { Day.today.adding(days: -$0) }.filter { !stored.contains($0) }
+    }
+
+    func bookings(on day: Day) -> [Booking] { saved.bookings?.filter { $0.day == day } ?? [] }
+
+    private func loadBookings(tokens: ArboxClient.Tokens) async throws {
+        let bookings = try await arbox.bookings(from: Day.today.adding(days: -Self.promptDays), to: Day.today.adding(days: 6), tokens: tokens)
+        guard Keychain.tokens == tokens else { return }
+        saved.bookings = bookings
+        persist()
     }
 
     /// Yesterday is loaded again because coaches still edit it during the day.
@@ -169,6 +181,7 @@ final class AppModel {
             saved.lastRefresh = Date()
             refreshError = nil
             persist()
+            try await loadBookings(tokens: tokens)
             try await loadHistory(tokens: tokens)
         } catch is CancellationError {
             return
@@ -189,8 +202,8 @@ final class AppModel {
     var duePrompts: [TestPrompt] { prompts.filter { $0.day <= .today } }
 
     private var prompts: [TestPrompt] {
-        TestPrompt.pending(in: visibleWorkouts.filter { $0.day >= Day.today.adding(days: -7) }, book: saved.book,
-                           dismissed: saved.dismissedPrompts, start: saved.crossfitStart)
+        TestPrompt.pending(in: visibleWorkouts.filter { $0.day >= Day.today.adding(days: -Self.promptDays) }, book: saved.book,
+                           dismissed: saved.dismissedPrompts, start: saved.crossfitStart, bookings: saved.bookings)
     }
 
     func dismiss(_ prompt: TestPrompt) {
@@ -303,7 +316,7 @@ final class AppModel {
         }
         writeBackup()
         WatchLink.shared.send(watchSnapshot)
-        Reminders.schedule(prompts, minutesAfterMidnight: saved.reminderMinutes)
+        Reminders.schedule(prompts) { [saved] in (saved.bookings ?? []).reminderMinutes(on: $0, preferred: saved.reminderMinutes) }
     }
 
     var watchSnapshot: WatchSnapshot {

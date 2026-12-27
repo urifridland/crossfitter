@@ -45,10 +45,32 @@ public struct ArboxClient: Sendable {
         return DayWorkout(day: day, tracks: tracks)
     }
 
-    private func post(_ path: String, body: [String: String], tokens: Tokens?) async throws -> Data {
+    /// The user's classes between two days, across every location of their gym.
+    public func bookings(from first: Day, to last: Day, tokens: Tokens) async throws -> [Booking] {
+        let locations = try Self.parseLocations(await send("GET", "boxes/locations", body: nil, tokens: tokens))
+        var bookings: [Booking] = []
+        for location in locations {
+            let data = try await post("schedule/betweenDates", body: ScheduleQuery(
+                from: "\(first)T00:00:00.000Z", to: "\(last)T23:59:59.000Z", locations_box_id: location.id, boxes_id: location.gym), tokens: tokens)
+            bookings += try Self.parseBookings(data)
+        }
+        log.info("Arbox bookings \(first.description, privacy: .public) to \(last.description, privacy: .public): \(bookings.count) in \(locations.count) locations")
+        return bookings.sorted { ($0.day, $0.start) < ($1.day, $1.start) }
+    }
+
+    private struct ScheduleQuery: Encodable {
+        let from, to: String
+        let locations_box_id, boxes_id: Int
+    }
+
+    private func post(_ path: String, body: some Encodable, tokens: Tokens?) async throws -> Data {
+        try await send("POST", path, body: JSONEncoder().encode(body), tokens: tokens)
+    }
+
+    private func send(_ method: String, _ path: String, body: Data?, tokens: Tokens?) async throws -> Data {
         var request = URLRequest(url: Self.base.appending(path: path), timeoutInterval: 20)
-        request.httpMethod = "POST"
-        request.httpBody = try JSONEncoder().encode(body)
+        request.httpMethod = method
+        request.httpBody = body
         request.setValue("application/json", forHTTPHeaderField: "content-type")
         request.setValue("application/json", forHTTPHeaderField: "accept")
         request.setValue("Arbox", forHTTPHeaderField: "whitelabel")
@@ -62,7 +84,7 @@ public struct ArboxClient: Sendable {
         let status = (response as! HTTPURLResponse).statusCode
         guard (200..<300).contains(status) else {
             let message = Self.errorMessage(data) ?? HTTPURLResponse.localizedString(forStatusCode: status)
-            log.error("Arbox POST \(path, privacy: .public) returned HTTP \(status), authenticated=\(tokens != nil), message=\(message, privacy: .public)")
+            log.error("Arbox \(method, privacy: .public) \(path, privacy: .public) returned HTTP \(status), authenticated=\(tokens != nil), message=\(message, privacy: .public)")
             throw status == 401 ? ArboxError.sessionExpired : ArboxError.rejected(status: status, message: message)
         }
         return data
@@ -112,6 +134,37 @@ public struct ArboxClient: Sendable {
             throw ArboxError.unexpectedFormat("workouts without coach text")
         }
         return tracks
+    }
+
+    static func parseLocations(_ data: Data) throws -> [(gym: Int, id: Int)] {
+        let gyms = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["data"] as? [[String: Any]] ?? []
+        let locations = gyms.flatMap { gym -> [(gym: Int, id: Int)] in
+            guard let gymID = gym["id"] as? Int else { return [] }
+            return (gym["locations_box"] as? [[String: Any]] ?? []).compactMap { $0["id"] as? Int }.map { (gymID, $0) }
+        }
+        if locations.isEmpty { throw ArboxError.unexpectedFormat("no gym locations") }
+        return locations
+    }
+
+    static func parseBookings(_ data: Data) throws -> [Booking] {
+        guard let classes = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["data"] as? [[String: Any]] else {
+            throw ArboxError.unexpectedFormat("schedule without classes")
+        }
+        if !classes.isEmpty && !classes.contains(where: { $0.keys.contains("user_booked") }) {
+            throw ArboxError.unexpectedFormat("classes without booking status")
+        }
+        return try classes.filter { ($0["user_booked"] as? Int ?? 0) != 0 }.map { item in
+            guard let day = (item["date"] as? String).flatMap({ Day(iso: String($0.prefix(10))) }),
+                  let start = minutes(item["time"]), let end = minutes(item["end_time"]) else {
+                throw ArboxError.unexpectedFormat("a booked class without a date or time")
+            }
+            return Booking(day: day, name: name(item["box_categories"]) ?? "Class", start: start, end: end)
+        }
+    }
+
+    private static func minutes(_ clock: Any?) -> Int? {
+        let parts = (clock as? String)?.split(separator: ":").compactMap { Int($0) } ?? []
+        return parts.count >= 2 ? parts[0] * 60 + parts[1] : nil
     }
 
     private static func name(_ value: Any?) -> String? {

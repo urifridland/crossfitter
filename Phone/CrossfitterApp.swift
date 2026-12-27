@@ -33,7 +33,7 @@ struct CrossfitterApp: App {
     private func scheduleRefresh() {
         guard AppModel.shared.isSignedIn else { return }
         let request = BGAppRefreshTaskRequest(identifier: Self.refreshTask)
-        request.earliestBeginDate = Date(timeIntervalSinceNow: 6 * 3600)
+        request.earliestBeginDate = Date(timeIntervalSinceNow: 2 * 3600)
         do {
             try BGTaskScheduler.shared.submit(request)
         } catch {

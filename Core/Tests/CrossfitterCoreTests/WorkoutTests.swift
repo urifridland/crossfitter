@@ -70,6 +70,20 @@ struct WorkoutTests {
         #expect(TestPrompt.pending(in: workouts, book: logged, dismissed: []).isEmpty)
     }
 
+    @Test func promptsFollowBookings() {
+        let day = Day(iso: "2026-12-27")!
+        let workouts = [DayWorkout(day: day, tracks: [.init(category: "WOD", section: "", text: "Find 5RM back squat")])]
+        func count(_ bookings: [Booking]?) -> Int { TestPrompt.pending(in: workouts, book: book, dismissed: [], bookings: bookings).count }
+        let evening = Booking(day: day, name: "WOD", start: 1200, end: 1260)
+        #expect(count(nil) == 1)
+        #expect(count([]) == 0)
+        #expect(count([evening]) == 1)
+        #expect(count([Booking(day: day.adding(days: 1), name: "WOD", start: 1200, end: 1260)]) == 0)
+        #expect([evening].reminderMinutes(on: day, preferred: 1200) == 1275)
+        #expect([evening].reminderMinutes(on: day, preferred: 1300) == 1300)
+        #expect([evening].reminderMinutes(on: day.adding(days: 1), preferred: 1200) == 1200)
+    }
+
     @Test func parsesNestedArboxWorkouts() throws {
         let json = #"{"data":[[[{"comment":"Back squat<br>5x5 @ 80%","box_categories":{"name":"WOD "},"box_sections":{"name":"Strength"}}],[{"comment":"","box_categories":{"name":"WOD"}}]],[[{"comment":"Fran","box_categories":{"name":"Lifting"},"box_sections":null}]]]}"#
         let tracks = try ArboxClient.parseWorkouts(Data(json.utf8))
