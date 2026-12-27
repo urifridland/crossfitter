@@ -59,3 +59,7 @@ swift test --package-path Core
 This project is not affiliated with Arbox. Arbox has no public API for gym members, so the app uses the same private service as the members' app. It may stop working at any time, and you should check that using it is acceptable to you and your gym.
 
 Your email and password are sent only to Arbox. The password is never stored; the session tokens are kept in the iPhone's Keychain. There is no other server: your results stay on your devices, plus the file you choose to create.
+
+## License
+
+[MIT](LICENSE)
