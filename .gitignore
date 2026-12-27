@@ -21,3 +21,12 @@ xcuserdata/
 # Personal training data
 /example.txt
 /Crossfitter*.json
+
+# Android
+.gradle/
+.kotlin/
+local.properties
+*.apk
+*.aab
+*.jks
+*.keystore

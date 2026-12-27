@@ -1,0 +1,3 @@
+<resources>
+    <style name="Theme.Crossfitter" parent="android:Theme.Material.NoActionBar" />
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Crossfitter</string>
+    <string name="reminder_channel">Test day reminders</string>
+</resources>
