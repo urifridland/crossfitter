@@ -1,0 +1,23 @@
+# macOS
+.DS_Store
+
+# Xcode and Swift Package Manager
+.build/
+.swiftpm/
+DerivedData/
+build/
+xcuserdata/
+*.xcuserstate
+*.xcresult
+*.ipa
+*.dSYM/
+
+# Signing
+*.mobileprovision
+*.p12
+*.cer
+*.p8
+
+# Personal training data
+/example.txt
+/Crossfitter*.json
